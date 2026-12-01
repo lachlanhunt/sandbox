@@ -4,7 +4,7 @@ import { defineConfig } from "eslint/config";
 import { configs as tseslintConfigs } from "typescript-eslint";
 import { importX } from "eslint-plugin-import-x";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
-import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
+import eslintConfigPrettier from "eslint-config-prettier";
 
 export default defineConfig(
     { files: ["**/*.{js,mjs,cjs,ts}"] },
@@ -42,5 +42,5 @@ export default defineConfig(
             "import-x/resolver-next": [createTypeScriptImportResolver({ alwaysTryTypes: true })],
         },
     },
-    eslintPluginPrettierRecommended,
+    eslintConfigPrettier,
 );

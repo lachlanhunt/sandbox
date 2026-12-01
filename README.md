@@ -13,4 +13,5 @@ Relative imports need the `.ts` extension, e.g. `import { readLines } from "../i
 
 - `pnpm test` runs vitest in watch mode
 - `pnpm typecheck` runs `tsc`
-- `pnpm lint` runs ESLint (Prettier is applied through ESLint and on commit)
+- `pnpm lint` runs ESLint
+- `pnpm format:check` checks formatting with Prettier (also applied on save and on commit)
