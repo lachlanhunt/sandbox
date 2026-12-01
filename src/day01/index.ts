@@ -9,9 +9,7 @@ for (const [id, count] of counts) {
     console.log(`${id}: ${count}`);
 }
 
-const sorted = Array.from(counts)
-
-    .sort((a, b) => b[1] - a[1]);
+const sorted = Array.from(counts).sort((a, b) => b[1] - a[1]);
 
 const sortedIds = sorted.map(([id]) => Number(id));
 
