@@ -1,5 +1,5 @@
 {
-    "include": ["*.ts", "src/**/*.ts", "eslint.config.mjs"],
+    "include": ["*.ts", "src/**/*.ts", "scripts/**/*.ts", "eslint.config.mjs"],
     "compilerOptions": {
         /* Base Options: */
         "skipLibCheck": true,

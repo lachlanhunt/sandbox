@@ -2,11 +2,11 @@
 
 [Advent of Code 2026](https://adventofcode.com/2026)
 
-Run a day's solution with Node's built-in TypeScript support, piping in the puzzle input:
+Run a day's solution with Node's built-in TypeScript support, piping in the puzzle input (the file defaults to `sample`):
 
 ```sh
-node src/day01/index.ts < src/day01/sample
-node src/day01/index.ts < src/day01/input
+pnpm day 01 sample
+pnpm day 01 input
 ```
 
 Relative imports need the `.ts` extension, e.g. `import { readLines } from "../index.ts";`.
