@@ -14,7 +14,7 @@ export const multiply = (a: number, b: number) => a * b;
 export const divide = (a: number, b: number) => a / b;
 export const concat = (a: number, b: number) => Number(`${a}${b}`);
 
-export const countValues = (values: string[]) => {
+export const countValues = (values: Iterable<string>) => {
     const counts = new Map<string, number>();
     for (const value of values) {
         counts.set(value, (counts.get(value) ?? 0) + 1);
