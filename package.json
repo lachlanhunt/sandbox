@@ -18,8 +18,9 @@
         "format:check": "prettier --check .",
         "day": "node scripts/day.ts"
     },
-    "dependencies": {
-        "generator-utilities": "^0.2.1"
+    "lint-staged": {
+        "*.{ts,tsx,js,mjs}": "eslint --fix",
+        "**/*": "prettier --write --ignore-unknown"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -35,9 +36,5 @@
         "typescript": "~6.0.3",
         "typescript-eslint": "^8.74.0",
         "vitest": "^5.1.2"
-    },
-    "lint-staged": {
-        "*.{ts,tsx,js,mjs}": "eslint --fix",
-        "**/*": "prettier --write --ignore-unknown"
     }
 }
