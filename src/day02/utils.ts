@@ -35,3 +35,11 @@ export const sortProgram = function* (program: string) {
         }
     }
 };
+
+export const calculatedSortedDistance = (program: string) => {
+    const counts = countValues(program);
+
+    const penalty = [...MAXIMAL_DISTANCE_ORDER].map((char) => counts.get(char) ?? 0).findLastIndex((n) => n !== 0); //?
+
+    return program.length * 6 - penalty;
+};

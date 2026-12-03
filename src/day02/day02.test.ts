@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortProgram, travel } from "./utils.ts";
+import { calculatedSortedDistance, sortProgram, travel } from "./utils.ts";
 
 describe("Day 02", () => {
     it("should sort the program into the correct order", () => {
@@ -20,5 +20,12 @@ describe("Day 02", () => {
         expect(travel(sortProgram("vrvbvg"))).toBe(33);
         expect(travel(sortProgram("groovyyoyo"))).toBe(55);
         expect(travel(sortProgram("roygbvroygbvroygbv"))).toBe(103);
+    });
+
+    it("should calculate the sorted distance correctly", () => {
+        expect(calculatedSortedDistance("rybryb")).toBe(32);
+        expect(calculatedSortedDistance("vrvbvg")).toBe(33);
+        expect(calculatedSortedDistance("groovyyoyo")).toBe(55);
+        expect(calculatedSortedDistance("roygbvroygbvroygbv")).toBe(103);
     });
 });
