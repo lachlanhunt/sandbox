@@ -1,15 +1,8 @@
-export const zip = (arr: string[]) => {
-    const length = Math.max(...arr.map((a) => a.length));
-    const result = [];
-    for (let i = 0; i < length; i++) {
-        const column = arr.map((a) => a[i] ?? "?");
-        result.push(column);
-    }
-    return result;
-};
+import { zip } from "../utils/zip.ts";
 
 export const getColumns = (barcode: string, columns: number) => {
     const groups = barcode.match(new RegExp(`.{1,${columns}}`, "g")) ?? []; // NOSONAR
+    groups[groups.length - 1] = groups.at(-1)!.padEnd(columns, "?");
     return zip(groups);
 };
 
