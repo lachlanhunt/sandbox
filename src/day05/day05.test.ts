@@ -4,6 +4,7 @@ import {
     convertDigits,
     counter,
     divideBy,
+    getUniqueValuesFromInitialValue,
     mapPressesToButtons,
     multiplyBy,
     parseButton,
@@ -95,5 +96,23 @@ describe("Day 05", () => {
         expect(mapped[3](1231)).toBe(9239); // Convert digits
         expect(mapped[4](10)).toBe(12); // To octal
         expect(mapped[5](123)).toBe(12); // Remove digit
+    });
+
+    it("should get unique values from initial value correctly", () => {
+        const buttons = parseButtons(sample);
+        const uniqueValues = getUniqueValuesFromInitialValue(0, buttons);
+        expect(uniqueValues).toBeInstanceOf(Set);
+        expect(uniqueValues).toContain(0);
+        expect(uniqueValues).toContain(9);
+        expect(uniqueValues).not.toContain(3);
+    });
+
+    it("should handle unique values with length limit correctly", () => {
+        const buttons = parseButtons(sample);
+        const uniqueValues = getUniqueValuesFromInitialValue(2221, buttons);
+        expect(uniqueValues.size).toBeGreaterThan(0);
+        for (const value of uniqueValues) {
+            expect(value.toString().length).toBeLessThanOrEqual(4);
+        }
     });
 });

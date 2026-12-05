@@ -52,3 +52,9 @@ export const counter = function (radix: number) {
 export const mapPressesToButtons = (presses: string, buttons: ((current: number) => number)[], radix: number) => {
     return presses.split("").map((press) => buttons[Number.parseInt(press, radix)]);
 };
+
+export const getUniqueValuesFromInitialValue = (initialValue: number, buttons: ((current: number) => number)[]) => {
+    const results = buttons.map((button) => button(initialValue));
+    const limited = results.filter((value) => value.toString().length <= 4);
+    return new Set(limited);
+};
