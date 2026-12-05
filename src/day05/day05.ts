@@ -1,3 +1,54 @@
-export const example = () => {
-    // Example code for day 05
+export const appendDigit = (digit: number) => (current: number) => current * 10 + digit;
+export const multiplyBy = (factor: number) => (current: number) => current * factor;
+export const divideBy = (divisor: number) => (current: number) => Math.floor(current / divisor);
+export const convertDigits = (from: number, to: number) => (current: number) => {
+    const str = current.toString();
+    const converted = str
+        .split("")
+        .map(Number)
+        .map((digit) => (digit === from ? to : digit));
+    return Number.parseInt(converted.join(""), 10);
+};
+export const toOctal = () => (current: number) => {
+    const decimal = Number.parseInt(current.toString(), 10);
+    return Number.parseInt(decimal.toString(8), 10);
+};
+export const removeDigit = () => (current: number) => Math.floor(current / 10);
+
+export const parseButton = (button: string) => {
+    const buttonLabel = button.slice(1, -1);
+    if (buttonLabel.startsWith("*")) {
+        return multiplyBy(Number(buttonLabel.slice(1)));
+    }
+    if (buttonLabel.startsWith("/")) {
+        return divideBy(Number(buttonLabel.slice(1)));
+    }
+    if (buttonLabel.includes("->")) {
+        const [from, to] = buttonLabel.split("->").map(Number);
+        return convertDigits(from, to);
+    }
+    if (buttonLabel === "oct") {
+        return toOctal();
+    }
+    if (buttonLabel === "bksp") {
+        return removeDigit();
+    }
+    return appendDigit(Number(buttonLabel));
+};
+
+export const parseButtons = (line: string) => {
+    const buttons = line.split(/\s/);
+    return buttons.map(parseButton);
+};
+
+export const counter = function (radix: number) {
+    // Hard coded to 3 button presses, could be generalized if needed.
+    // This doesn't handle shorter button sequences correctly,
+    // but works when at least one button maps 0 -> 0.
+    const counter = new Array(radix ** 3).keys();
+    return counter.map((n) => n.toString(radix).padStart(3, "0"));
+};
+
+export const mapPressesToButtons = (presses: string, buttons: ((current: number) => number)[], radix: number) => {
+    return presses.split("").map((press) => buttons[Number.parseInt(press, radix)]);
 };
