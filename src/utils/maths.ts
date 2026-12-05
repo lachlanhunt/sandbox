@@ -22,6 +22,6 @@ export const countValues = (values: Iterable<string>) => {
     return counts;
 };
 
-export const sum = (numbers: number[]) => numbers.reduce((acc, val) => acc + val, 0);
+export const sum = (numbers: Iterable<number>) => Iterator.from(numbers).reduce((acc, val) => acc + val, 0);
 
-export const product = (numbers: number[]) => numbers.reduce((acc, val) => acc * val, 1);
+export const product = (numbers: Iterable<number>) => Iterator.from(numbers).reduce((acc, val) => acc * val, 1);

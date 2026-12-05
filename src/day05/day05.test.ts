@@ -16,10 +16,6 @@ import {
 const sample = "[9] [*9] [/2] [1->9] [oct] [bksp]";
 
 describe("Day 05", () => {
-    it("should run an example test", () => {
-        expect(true).toBe(true);
-    });
-
     it("should append a digit correctly", () => {
         const append5 = appendDigit(5);
         expect(append5(12)).toBe(125);

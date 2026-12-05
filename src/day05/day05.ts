@@ -9,10 +9,7 @@ export const convertDigits = (from: number, to: number) => (current: number) => 
         .map((digit) => (digit === from ? to : digit));
     return Number.parseInt(converted.join(""), 10);
 };
-export const toOctal = () => (current: number) => {
-    const decimal = Number.parseInt(current.toString(), 10);
-    return Number.parseInt(decimal.toString(8), 10);
-};
+export const toOctal = () => (current: number) => Number.parseInt(current.toString(8), 10);
 export const removeDigit = () => (current: number) => Math.floor(current / 10);
 
 export const parseButton = (button: string) => {
@@ -57,4 +54,41 @@ export const getUniqueValuesFromInitialValue = (initialValue: number, buttons: (
     const results = buttons.map((button) => button(initialValue));
     const limited = results.filter((value) => value.toString().length <= 4);
     return new Set(limited);
+};
+
+export const findUniqueValuesFromButtonPresses = (
+    buttons: ((current: number) => number)[],
+    buttonPresses: IteratorObject<string, undefined, unknown>,
+    radix: number,
+    initialValue = 0,
+) => {
+    const results = buttonPresses.map((press) => {
+        const buttonMap = mapPressesToButtons(press, buttons, radix);
+
+        let value = initialValue;
+        for (const button of buttonMap) {
+            value = button(value);
+        }
+        return value;
+    });
+
+    const uniqueResults = new Set(results);
+    return uniqueResults;
+};
+
+export const findAllUniqueValues = (buttons: ((current: number) => number)[], initialValue = 0) => {
+    const queue = [initialValue];
+    const seen = new Set(queue);
+    let current: number | undefined;
+
+    while ((current = queue.pop()) !== undefined) {
+        const uniqueValues = getUniqueValuesFromInitialValue(current, buttons);
+        const unseen = uniqueValues.difference(seen);
+
+        unseen.forEach((value) => {
+            seen.add(value);
+            queue.push(value);
+        });
+    }
+    return seen;
 };
