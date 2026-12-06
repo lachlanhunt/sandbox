@@ -9,9 +9,11 @@ const radix = buttons.length;
 const buttonPresses = counter(radix);
 
 const uniqueResults = findUniqueValuesFromButtonPresses(buttons, buttonPresses, radix);
+const uniqueResults2 = findAllUniqueValues(buttons, 0, 3);
 const total = sum(uniqueResults);
+const total2 = sum(uniqueResults2);
 
-console.log("Part 1 Total:", total);
+console.log("Part 1 Total:", total, total2);
 
 // Part 2.
 

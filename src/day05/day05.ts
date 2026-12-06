@@ -50,9 +50,13 @@ export const mapPressesToButtons = (presses: string, buttons: ((current: number)
     return presses.split("").map((press) => buttons[Number.parseInt(press, radix)]);
 };
 
-export const getUniqueValuesFromInitialValue = (initialValue: number, buttons: ((current: number) => number)[]) => {
+export const getUniqueValuesFromInitialValue = (
+    initialValue: number,
+    buttons: ((current: number) => number)[],
+    maxLength = 4,
+) => {
     const results = buttons.map((button) => button(initialValue));
-    const limited = results.filter((value) => value.toString().length <= 4);
+    const limited = results.filter((value) => value.toString().length <= maxLength);
     return new Set(limited);
 };
 
@@ -76,18 +80,24 @@ export const findUniqueValuesFromButtonPresses = (
     return uniqueResults;
 };
 
-export const findAllUniqueValues = (buttons: ((current: number) => number)[], initialValue = 0) => {
-    const queue = [initialValue];
+export const findAllUniqueValues = (
+    buttons: ((current: number) => number)[],
+    initialValue = 0,
+    maxDepth = Number.MAX_SAFE_INTEGER,
+    maxLength = 4,
+) => {
+    let queue = new Set([initialValue]);
     const seen = new Set(queue);
-    let current: number | undefined;
+    let depth = 0;
 
-    while ((current = queue.pop()) !== undefined) {
-        const uniqueValues = getUniqueValuesFromInitialValue(current, buttons);
-        const unseen = uniqueValues.difference(seen);
+    while (depth++ < maxDepth && queue.size > 0) {
+        const uniqueValuesForLayer = new Set(
+            Iterator.from(queue).flatMap((current) => getUniqueValuesFromInitialValue(current, buttons, maxLength)),
+        );
+        queue = uniqueValuesForLayer.difference(seen);
 
-        unseen.forEach((value) => {
+        queue.forEach((value) => {
             seen.add(value);
-            queue.push(value);
         });
     }
     return seen;

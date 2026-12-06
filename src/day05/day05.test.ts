@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { sum } from "../utils/maths.ts";
 import {
     appendDigit,
     convertDigits,
     counter,
     divideBy,
+    findAllUniqueValues,
     getUniqueValuesFromInitialValue,
     mapPressesToButtons,
     multiplyBy,
@@ -110,5 +112,24 @@ describe("Day 05", () => {
         for (const value of uniqueValues) {
             expect(value.toString().length).toBeLessThanOrEqual(4);
         }
+    });
+
+    //findAllUniqueValues
+    it("should find all unique values correctly", () => {
+        const buttons = parseButtons(sample);
+        const uniqueValues = findAllUniqueValues(buttons, 0, 3);
+        expect(uniqueValues).toBeInstanceOf(Set);
+        expect(uniqueValues.size).toEqual(22);
+    });
+
+    it("should include results from fewer than 3 presses when no button keeps 0 as 0", () => {
+        const buttons = parseButtons("[1] [2] [3]");
+        const uniqueValues = findAllUniqueValues(buttons, 0, 3);
+        expect(uniqueValues.size).toEqual(40);
+        expect(uniqueValues).toContain(0);
+        expect(uniqueValues).toContain(3);
+        expect(uniqueValues).toContain(33);
+        expect(uniqueValues).toContain(333);
+        expect(sum(uniqueValues)).toEqual(6198);
     });
 });
