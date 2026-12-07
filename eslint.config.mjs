@@ -42,5 +42,11 @@ export default defineConfig(
             "import-x/resolver-next": [createTypeScriptImportResolver({ alwaysTryTypes: true })],
         },
     },
+    {
+        files: ["**/*.test.ts"],
+        rules: {
+            "@typescript-eslint/no-unsafe-assignment": "off",
+        },
+    },
     eslintConfigPrettier,
 );
