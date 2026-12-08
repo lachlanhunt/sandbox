@@ -15,12 +15,14 @@ describe("Day 07", () => {
         const line = "X is at 123,456";
         const result = parseLine(line);
         expect(result).toEqual([
-            "X",
-            {
-                x: 123,
-                y: 456,
-                mode: "at",
-            },
+            [
+                "X",
+                {
+                    x: 123,
+                    y: 456,
+                    mode: "at",
+                },
+            ],
         ]);
     });
 
@@ -28,13 +30,24 @@ describe("Day 07", () => {
         const line = "Y is -2,+8 from X";
         const result = parseLine(line);
         expect(result).toEqual([
-            "Y",
-            {
-                offsetX: -2,
-                offsetY: 8,
-                mode: "from",
-                from: "X",
-            },
+            [
+                "Y",
+                {
+                    offsetX: -2,
+                    offsetY: 8,
+                    mode: "from",
+                    from: "X",
+                },
+            ],
+            [
+                "X",
+                {
+                    offsetX: 2,
+                    offsetY: -8,
+                    mode: "from",
+                    from: "Y",
+                },
+            ],
         ]);
     });
 
@@ -42,11 +55,29 @@ describe("Day 07", () => {
         const line = "Z is between X and Y";
         const result = parseLine(line);
         expect(result).toEqual([
-            "Z",
-            {
-                mode: "between",
-                between: ["X", "Y"],
-            },
+            [
+                "Z",
+                {
+                    mode: "between",
+                    between: ["X", "Y"],
+                },
+            ],
+            [
+                "X",
+                {
+                    mode: "reflected",
+                    reflectedFrom: "Y",
+                    reflectedThrough: "Z",
+                },
+            ],
+            [
+                "Y",
+                {
+                    mode: "reflected",
+                    reflectedFrom: "X",
+                    reflectedThrough: "Z",
+                },
+            ],
         ]);
     });
 
@@ -54,13 +85,24 @@ describe("Day 07", () => {
         const line = "G is +0,-0 from H";
         const result = parseLine(line);
         expect(result).toEqual([
-            "G",
-            {
-                offsetX: 0,
-                offsetY: -0,
-                mode: "from",
-                from: "H",
-            },
+            [
+                "G",
+                {
+                    offsetX: 0,
+                    offsetY: -0,
+                    mode: "from",
+                    from: "H",
+                },
+            ],
+            [
+                "H",
+                {
+                    offsetX: -0,
+                    offsetY: 0,
+                    mode: "from",
+                    from: "G",
+                },
+            ],
         ]);
     });
 
@@ -69,26 +111,49 @@ describe("Day 07", () => {
         expect(Array.from(result.entries())).toEqual([
             [
                 "A",
-                {
-                    x: 10606,
-                    y: 13707,
-                    mode: "at",
-                },
+                new Set([
+                    { x: 10606, y: 13707, mode: "at" },
+                    { offsetX: -17, offsetY: 161, mode: "from", from: "B" },
+                ]),
             ],
-            ["B", { offsetX: 17, offsetY: -161, mode: "from", from: "A" }],
-            ["C", { offsetX: -91, offsetY: 60, mode: "from", from: "D" }],
+            [
+                "B",
+                new Set([
+                    { offsetX: 17, offsetY: -161, mode: "from", from: "A" },
+                    { mode: "reflected", reflectedFrom: "E", reflectedThrough: "D" },
+                ]),
+            ],
+            [
+                "C",
+                new Set([
+                    { offsetX: -91, offsetY: 60, mode: "from", from: "D" },
+                    { mode: "reflected", reflectedFrom: "F", reflectedThrough: "SHOVEL" },
+                ]),
+            ],
+            [
+                "D",
+                new Set([
+                    { offsetX: 91, offsetY: -60, mode: "from", from: "C" },
+                    { mode: "between", between: ["E", "B"] },
+                ]),
+            ],
             [
                 "E",
-                {
-                    x: 10379,
-                    y: 13888,
-                    mode: "at",
-                },
+                new Set([
+                    { x: 10379, y: 13888, mode: "at" },
+                    { mode: "reflected", reflectedFrom: "B", reflectedThrough: "D" },
+                ]),
             ],
-            ["G", { offsetX: 0, offsetY: -0, mode: "from", from: "H" }],
-            ["SHOVEL", { mode: "between", between: ["F", "C"] }],
-            ["F", { x: 9960, y: 13817, mode: "at" }],
-            ["D", { mode: "between", between: ["E", "B"] }],
+            ["G", new Set([{ offsetX: 0, offsetY: -0, mode: "from", from: "H" }])],
+            ["H", new Set([{ offsetX: -0, offsetY: 0, mode: "from", from: "G" }])],
+            ["SHOVEL", new Set([{ mode: "between", between: ["F", "C"] }])],
+            [
+                "F",
+                new Set([
+                    { mode: "reflected", reflectedFrom: "C", reflectedThrough: "SHOVEL" },
+                    { x: 9960, y: 13817, mode: "at" },
+                ]),
+            ],
         ]);
     });
 
