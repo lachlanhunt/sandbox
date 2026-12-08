@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { extendString, extendStringToLength, extractPassword, parseInput } from "./day08.ts";
+import {
+    calculateStepNumber,
+    calculateStepNumberDirect,
+    determineCharacterAtPosition,
+    extendString,
+    extendStringToLength,
+    extractPassword,
+    parseInput,
+} from "./day08.ts";
 
 const sample = `Seed: abcde
 Password start: 60
@@ -40,5 +48,25 @@ describe("Day 08", () => {
 
         const password = extractPassword(extended, passwordStart, passwordLength);
         expect(password).toBe("dceacbed");
+    });
+
+    //calculateStepNumber
+    it("should calculate the step number correctly", () => {
+        expect(calculateStepNumber(59, 5)).toBe(10);
+        expect(calculateStepNumber(100_000_000_000_059, 5)).toBe(14142136);
+    });
+
+    // calculateStepNumberDirect
+    it("should calculate the step number directly correctly", () => {
+        expect(calculateStepNumberDirect(5, 5)).toBe(1);
+        expect(calculateStepNumberDirect(59, 5)).toBe(10);
+        expect(calculateStepNumberDirect(100_000_000_000_059, 5)).toBe(14142136);
+    });
+
+    it("should determine the character at a given position correctly", () => {
+        const seed = "abcde";
+        expect(determineCharacterAtPosition(seed, 6)).toBe("a");
+        expect(determineCharacterAtPosition(seed, 60)).toBe("d");
+        expect(determineCharacterAtPosition(seed, 67)).toBe("d");
     });
 });
