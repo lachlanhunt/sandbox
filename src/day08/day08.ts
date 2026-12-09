@@ -46,7 +46,7 @@ export const calculateStepNumber = (position: number, seedLength: number) => {
 
 /**
  *
- * @param position - 1-based indexing position of the character in the extended string.
+ * @param position - index of the character in the extended string.
  * @param seedLength - the length of the original seed string.
  * @returns - the step number containing the given position.
  *
