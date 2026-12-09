@@ -66,7 +66,7 @@ export const calculateStepNumberDirect = (position: number, seedLength: number) 
 
 export const determineCharacterAtPosition = (seed: string, ordinalPosition: number): string => {
     const seedLength = seed.length;
-    let position = ordinalPosition - 1; // The puzzle users 1-based indexing, so adjust to 0 based indexing.
+    let position = ordinalPosition - 1; // The puzzle uses 1-based indexing, so adjust to 0 based indexing.
     while (position >= seedLength) {
         // Find the step n whose chunk contains the position
         const n = calculateStepNumberDirect(position, seedLength);
