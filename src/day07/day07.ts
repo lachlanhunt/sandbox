@@ -1,4 +1,4 @@
-import type { Coordinates } from "../utils/coordinates.ts";
+import type { Point } from "../utils/coordinates.ts";
 import type { Node } from "../utils/graph.ts";
 
 // ---- Section 1: Original Solution for Part 1 ---- //
@@ -120,9 +120,9 @@ export const parseInput = (input: string[]) => {
 };
 
 const resolving = new Set<Node>();
-const cache = new Map<Node, Coordinates>();
+const cache = new Map<Node, Point>();
 
-export const getCoordinates = (node: Node, reference: Map<Node, Set<Descriptor>>): Coordinates | undefined => {
+export const getCoordinates = (node: Node, reference: Map<Node, Set<Descriptor>>): Point | undefined => {
     if (cache.has(node)) {
         return cache.get(node);
     }
