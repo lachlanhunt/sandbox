@@ -2,7 +2,7 @@ export const UP = 0b1000; // top edge
 export const RIGHT = 0b0100; // right edge
 export const DOWN = 0b0010; // bottom edge
 export const LEFT = 0b0001; // left edge
-type DIRECTION = typeof UP | typeof RIGHT | typeof DOWN | typeof LEFT;
+type Direction = typeof UP | typeof RIGHT | typeof DOWN | typeof LEFT;
 
 export const UP_RIGHT = 0b11001100; // L
 export const UP_DOWN = 0b10101010; // |
@@ -118,10 +118,24 @@ export const countLowerBits = (cell: number) => {
 };
 
 export const isDamaged = (cell: number) => {
-    return countLowerBits(cell) !== 2 && cell !== OBSTRUCTION;
+    return (countLowerBits(cell) !== 2 || countLowerBits(cell >> 4) !== 2) && cell !== OBSTRUCTION;
 };
 
-export const checkNeighbour = (grid: Uint8Array[], row: number, col: number, direction: DIRECTION) => {
+export const isObstruction = (cell: number) => {
+    return cell === OBSTRUCTION;
+};
+
+export const directionTo = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
+    if (toRow < fromRow && toCol === fromCol) return UP;
+    if (toRow > fromRow && toCol === fromCol) return DOWN;
+    if (toCol < fromCol && toRow === fromRow) return LEFT;
+    if (toCol > fromCol && toRow === fromRow) return RIGHT;
+    return 0;
+};
+
+export const oppositeDirection = (direction: Direction) => (((direction << 4) | direction) >> 2) & 0b1111;
+
+export const checkNeighbour = (grid: Uint8Array[], row: number, col: number, direction: Direction) => {
     if (row < 0 || row >= grid.length || col < 0 || col >= grid[row].length) {
         return [false, false];
     }
@@ -201,29 +215,149 @@ export const updateCell = (grid: Uint8Array[], row: number, col: number) => {
     return didCellChange;
 };
 
-export const processGrid = (grid: Uint8Array[]) => {
-    const queue: [number, number][] = [];
-    const enqueueNeighbours = (row: number, col: number) => {
-        if (row - 1 >= 0) queue.push([row - 1, col]);
-        if (row + 1 < grid.length) queue.push([row + 1, col]);
-        if (col - 1 >= 0) queue.push([row, col - 1]);
-        if (col + 1 < grid[row].length) queue.push([row, col + 1]);
-    };
+export const tracePath = (grid: Uint8Array[], row: number, col: number, direction: Direction) => {
+    let cell;
+    let r = row;
+    let c = col;
+    let d: Direction = direction;
+    let count = 1;
 
+    while (true) {
+        count++;
+        switch (d) {
+            case UP:
+                r--;
+                break;
+            case RIGHT:
+                c++;
+                break;
+            case DOWN:
+                r++;
+                break;
+            case LEFT:
+                c--;
+                break;
+        }
+        cell = grid[r][c];
+        if (isDamaged(cell)) break;
+
+        // Derive the mask from the previous direction to exclude the direction we came from.
+        // The opposite direction is 2 bits away from the previous direction.
+        const mask = ~oppositeDirection(d);
+        d = (cell & 0b1111 & mask) as Direction;
+    }
+    return [r, c, count] as const;
+};
+
+export type Queue = [number, number][];
+
+const enqueueNeighbours = (grid: Uint8Array[], queue: Queue, row: number, col: number) => {
+    if (row - 1 >= 0) queue.push([row - 1, col]);
+    if (row + 1 < grid.length) queue.push([row + 1, col]);
+    if (col - 1 >= 0) queue.push([row, col - 1]);
+    if (col + 1 < grid[row].length) queue.push([row, col + 1]);
+};
+
+export const updateAllCells = (grid: Uint8Array[], queue: Queue) => {
     for (let row = 0; row < grid.length; row++) {
         for (let col = 0; col < grid[row].length; col++) {
             if (updateCell(grid, row, col)) {
-                enqueueNeighbours(row, col);
+                enqueueNeighbours(grid, queue, row, col);
             }
         }
     }
+};
 
+export const processQueue = (grid: Uint8Array[], queue: Queue) => {
     while (queue.length > 0) {
         const [row, col] = queue.pop()!;
         if (updateCell(grid, row, col)) {
-            enqueueNeighbours(row, col);
+            enqueueNeighbours(grid, queue, row, col);
         }
     }
+};
+
+export const isOrthogonallyAdjacent = ([rowA, colA]: [number, number], [rowB, colB]: [number, number]) => {
+    return (rowA === rowB && Math.abs(colA - colB) === 1) || (colA === colB && Math.abs(rowA - rowB) === 1);
+};
+
+export const analysePathSegments = (grid: Uint8Array[], queue: Queue, obstructionCount: number) => {
+    // Iterate over the grid and build the path segments map
+    const seen = new Set<number>();
+    const totalPathSize = grid.length * grid[0].length - obstructionCount;
+
+    for (let row = 0; row < grid.length; row++) {
+        for (let col = 0; col < grid[row].length; col++) {
+            const head = row * grid[0].length + col;
+            if (seen.has(head)) continue;
+
+            let headCell = grid[row][col];
+            const requiredBits = (headCell >> 4) & 0b1111;
+
+            // A cell with 1 bit set in the required bits represents the start of a path in the direction indicated.
+            if (countLowerBits(requiredBits) === 1) {
+                const [tailRow, tailCol, count] = tracePath(grid, row, col, requiredBits as Direction);
+                const tail = tailRow * grid[0].length + tailCol;
+                seen.add(tail);
+
+                let tailCell = grid[tailRow][tailCol];
+
+                if (isOrthogonallyAdjacent([row, col], [tailRow, tailCol])) {
+                    if (count !== totalPathSize) {
+                        const prevHead = headCell;
+                        const prevTail = tailCell;
+
+                        // The head and tail cannot meet
+                        if (directionTo(row, col, tailRow, tailCol) === UP) {
+                            headCell &= ~UP;
+                            tailCell &= ~DOWN;
+                        } else if (directionTo(row, col, tailRow, tailCol) === DOWN) {
+                            headCell &= ~DOWN;
+                            tailCell &= ~UP;
+                        } else if (directionTo(row, col, tailRow, tailCol) === LEFT) {
+                            headCell &= ~LEFT;
+                            tailCell &= ~RIGHT;
+                        } else if (directionTo(row, col, tailRow, tailCol) === RIGHT) {
+                            headCell &= ~RIGHT;
+                            tailCell &= ~LEFT;
+                        }
+                        grid[row][col] = headCell;
+                        grid[tailRow][tailCol] = tailCell;
+
+                        if (prevHead !== headCell || prevTail !== tailCell) {
+                            enqueueNeighbours(grid, queue, row, col);
+                            enqueueNeighbours(grid, queue, tailRow, tailCol);
+                        }
+                    }
+                }
+            }
+        }
+    }
+};
+
+export const countObstructions = (grid: Uint8Array[]) => {
+    let count = 0;
+    for (const row of grid) {
+        for (const cell of row) {
+            if (isObstruction(cell)) count++;
+        }
+    }
+    return count;
+};
+
+export const processGrid = (grid: Uint8Array[], { closeLoops = false }: { closeLoops?: boolean } = {}) => {
+    const queue: Queue = [];
+
+    const obstructionCount = countObstructions(grid);
+
+    updateAllCells(grid, queue);
+
+    do {
+        processQueue(grid, queue);
+        if (closeLoops) {
+            analysePathSegments(grid, queue, obstructionCount); //Update the queue with modified cells.
+        }
+    } while (queue.length > 0);
 };
 
 /*
