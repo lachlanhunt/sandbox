@@ -1,69 +1,3 @@
-export const parseLine = (line: string) => {
-    const data = new Uint8Array(line.length);
-    for (let i = 0; i < line.length; i++) {
-        switch (line[i]) {
-            case "L":
-                data[i] = 0b11001100;
-                break;
-            case "|":
-                data[i] = 0b10101010;
-                break;
-            case "J":
-                data[i] = 0b10011001;
-                break;
-            case "F":
-                data[i] = 0b01100110;
-                break;
-            case "-":
-                data[i] = 0b01010101;
-                break;
-            case "7":
-                data[i] = 0b00110011;
-                break;
-            case "#":
-                data[i] = 0b11110000;
-                break;
-            default:
-                data[i] = 0b00001111;
-                break;
-        }
-    }
-    return data;
-};
-
-export const convertLineToString = (line: Uint8Array) => {
-    let result = "";
-    for (const element of line) {
-        switch (element) {
-            case UP_LEFT:
-                result += "J";
-                break;
-            case UP_DOWN:
-                result += "|";
-                break;
-            case UP_RIGHT:
-                result += "L";
-                break;
-            case RIGHT_DOWN:
-                result += "F";
-                break;
-            case RIGHT_LEFT:
-                result += "-";
-                break;
-            case DOWN_LEFT:
-                result += "7";
-                break;
-            case OBSTRUCTION:
-                result += "#";
-                break;
-            default:
-                result += ".";
-                break;
-        }
-    }
-    return result;
-};
-
 export const UP = 0b1000; // top edge
 export const RIGHT = 0b0100; // right edge
 export const DOWN = 0b0010; // bottom edge
@@ -78,6 +12,76 @@ export const RIGHT_LEFT = 0b01010101; // -
 export const DOWN_LEFT = 0b00110011; // 7
 export const OBSTRUCTION = 0b11110000; // #
 export const DAMAGED = 0b00001111; // .
+
+const ASCII_DRAWING_MAP: Record<number, string> = {
+    [UP_LEFT]: "J",
+    [UP_DOWN]: "|",
+    [UP_RIGHT]: "L",
+    [RIGHT_DOWN]: "F",
+    [RIGHT_LEFT]: "-",
+    [DOWN_LEFT]: "7",
+    [OBSTRUCTION]: "#",
+    [DAMAGED]: ".",
+};
+
+const ASCII_PARSE_MAP: Record<string, number> = {
+    L: UP_RIGHT,
+    "|": UP_DOWN,
+    J: UP_LEFT,
+    F: RIGHT_DOWN,
+    "-": RIGHT_LEFT,
+    "7": DOWN_LEFT,
+    "#": OBSTRUCTION,
+    ".": DAMAGED,
+};
+
+const SQUARE_DRAWING_MAP: Record<number, string> = {
+    [UP_LEFT]: "┘",
+    [UP_DOWN]: "│",
+    [UP_RIGHT]: "└",
+    [RIGHT_DOWN]: "┌",
+    [RIGHT_LEFT]: "─",
+    [DOWN_LEFT]: "┐",
+    [OBSTRUCTION]: "☐",
+    [DAMAGED]: ".",
+};
+
+const ROUNDED_DRAWING_MAP: Record<number, string> = {
+    [UP_LEFT]: "╯",
+    [UP_DOWN]: "│",
+    [UP_RIGHT]: "╰",
+    [RIGHT_DOWN]: "╭",
+    [RIGHT_LEFT]: "─",
+    [DOWN_LEFT]: "╮",
+    [OBSTRUCTION]: "▢",
+    [DAMAGED]: ".",
+};
+
+export const parseLine = (line: string) => {
+    const data = new Uint8Array(line.length);
+    for (let i = 0; i < line.length; i++) {
+        data[i] = ASCII_PARSE_MAP[line[i]] ?? DAMAGED;
+    }
+    return data;
+};
+
+export const convertLineToString = (line: Uint8Array) => {
+    return convertLineToDrawing(line, "ascii");
+};
+
+export const convertLineToDrawing = (line: Uint8Array, mode: "square" | "rounded" | "ascii" = "square") => {
+    let result = "";
+    for (const element of line) {
+        if (mode === "square") {
+            result += SQUARE_DRAWING_MAP[element] ?? ".";
+        } else if (mode === "rounded") {
+            result += ROUNDED_DRAWING_MAP[element] ?? ".";
+        } else {
+            result += ASCII_DRAWING_MAP[element] ?? ".";
+        }
+    }
+    return result;
+};
 
 export const processEdges = (data: Uint8Array, state: "top" | "bottom" | "middle" = "middle") => {
     const TOP_MASK = ~0b1000;
