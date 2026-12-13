@@ -1,7 +1,9 @@
 /**
  * A grid of rows that can each be indexed by column: `string[]`, `string[][]` and `Uint8Array[]` all fit.
  */
-export type Grid<Cell = string> = ArrayLike<ArrayLike<Cell>>;
+export type GridLine<Cell = string> = ArrayLike<Cell>;
+export type Grid<Cell = string> = ArrayLike<GridLine<Cell>>;
+
 export type CompassDirection = (typeof directions)[number];
 export type Position = [row: number, col: number];
 export type DirectionBitwise = 0b0001 | 0b0010 | 0b0100 | 0b1000;

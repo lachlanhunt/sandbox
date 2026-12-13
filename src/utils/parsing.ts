@@ -1,3 +1,5 @@
+import type { Grid, GridLine } from "./grid.ts";
+
 export type Rules = Map<number, Set<number>>;
 
 export type Calibration = {
@@ -42,12 +44,24 @@ export const processRules = (input: string[]) => {
     return new Map(result);
 };
 
-export const findOccurrences = (regex: RegExp, lines: string[]) =>
-    lines.flatMap((str, line) =>
-        [...str.matchAll(regex)].map((match) => ({
-            value: match[0],
-            line,
-            position: match.index,
-            length: match[0].length,
-        })),
-    );
+export const findOccurrencesInLine = <T>(line: GridLine<T>, matcher: (value: T) => boolean) => {
+    const results = [];
+    for (let i = 0; i < line.length; i++) {
+        if (matcher(line[i])) {
+            results.push({
+                value: line[i],
+                col: i,
+            });
+        }
+    }
+    return results;
+};
+
+export const findOccurrencesInGrid = <T>(lines: Grid<T>, matcher: (value: T) => boolean) =>
+    Array.from(lines).flatMap((line: ArrayLike<T>, i) => {
+        return findOccurrencesInLine(line, matcher).map(({ value, col }) => ({
+            value,
+            col,
+            row: i,
+        }));
+    });

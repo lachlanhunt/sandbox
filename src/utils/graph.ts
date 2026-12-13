@@ -19,58 +19,73 @@ export const createGraph = (connections: Connection[]) => {
 };
 
 /**
- * Breadth-first search
- * @param graph The graph to search
+ * Performs a breadth-first search on a graph starting from the given node.
+ *
  * @param start The starting node
+ * @param getNeighbours A function that returns the neighbours of a given node
  * @param visit A callback function to execute for each visited node, returning true if the goal is reached
+ * @param toKey A function that returns a unique key for a given node
  * @returns An object containing the found node (or null if not found) and the parents map of each visited node
  */
-export const bfs = (graph: Map<Node, Set<Node>>, start: Node, visit: (node: Node) => boolean) => {
-    const queue: Node[] = [];
-    const parents = new Map<Node, Node | null>();
-    const distances = new Map<Node, number>();
+export const bfs = <T, K>(
+    start: T,
+    getNeighbours: (node: T) => Iterable<T>,
+    visit: (node: T) => boolean,
+    toKey: (node: T) => K,
+    { trackParents = false }: { trackParents?: boolean } = {},
+) => {
+    const queue: [T, number][] = [];
+    const parents = new Map<K, T | null>();
+    const seen = new Set<K>();
 
-    parents.set(start, null);
-    distances.set(start, 0);
-    queue.push(start);
+    const startKey = toKey(start);
+    if (trackParents) {
+        parents.set(startKey, null);
+    }
+    queue.push([start, 0]);
+    seen.add(startKey);
 
-    let node: Node | undefined;
-    while ((node = queue.shift()) !== undefined) {
+    let head = 0;
+    while (head < queue.length) {
+        const [node, distance] = queue[head++];
         const goalReached = visit(node);
 
         if (goalReached) {
-            return { found: node, parents, distances };
+            return { found: node, parents, distance };
         }
 
-        const neighbours = graph.get(node) ?? new Set<Node>();
+        const neighbours = getNeighbours(node);
 
         for (const neighbour of neighbours) {
-            if (!parents.has(neighbour)) {
-                parents.set(neighbour, node);
-                distances.set(neighbour, (distances.get(node) ?? 0) + 1);
-                queue.push(neighbour);
+            const neighbourKey = toKey(neighbour);
+            if (!seen.has(neighbourKey)) {
+                if (trackParents) {
+                    parents.set(neighbourKey, node);
+                }
+                queue.push([neighbour, distance + 1]);
+                seen.add(neighbourKey);
             }
         }
     }
-    return { found: null, parents, distances };
+    return { found: null, parents, distance: -1 };
 };
 
-export const pathTo = (parents: Map<Node, Node | null>, node: Node): Node[] => {
-    let current: Node | null = node;
-    const path: Node[] = [];
-    while (current) {
+export const pathTo = <T, K>(parents: Map<K, T | null>, node: T, getKey: (node: T) => K): T[] => {
+    let current: T | null = node;
+    const path: T[] = [];
+    while (current !== null) {
         path.push(current);
-        current = parents.get(current) ?? null;
+        current = parents.get(getKey(current)) ?? null;
     }
     return path.reverse();
 };
 
-export const findNodesWithNConnections = (graph: Map<Node, Set<Node>>, n: number) =>
+export const findNodesWithNConnections = <T>(graph: Map<T, Set<T>>, n: number) =>
     Iterator.from(graph).filter(([, connections]) => connections.size === n);
 
 // Determine adjacent corners in the square. Adjacent corners have a distance of graphSquareSize - 1 between them.
-export const findAdjacentCorners = (cornersWithDistanceMaps: Map<Node, Map<Node, number>>, graphSquareSize: number) => {
-    const adjacentCorners = new Map<Node, Set<Node>>();
+export const findAdjacentCorners = <T>(cornersWithDistanceMaps: Map<T, Map<T, number>>, graphSquareSize: number) => {
+    const adjacentCorners = new Map<T, Set<T>>();
 
     const corners = Array.from(cornersWithDistanceMaps.keys());
     for (const cornerA of corners) {
@@ -78,7 +93,7 @@ export const findAdjacentCorners = (cornersWithDistanceMaps: Map<Node, Map<Node,
             if (cornerA !== cornerB) {
                 const distance = cornersWithDistanceMaps.get(cornerA)?.get(cornerB) ?? Infinity;
                 if (distance === graphSquareSize - 1) {
-                    adjacentCorners.getOrInsertComputed(cornerA, () => new Set<Node>()).add(cornerB);
+                    adjacentCorners.getOrInsertComputed(cornerA, () => new Set<T>()).add(cornerB);
                 }
             }
         }
@@ -87,13 +102,13 @@ export const findAdjacentCorners = (cornersWithDistanceMaps: Map<Node, Map<Node,
     return adjacentCorners;
 };
 
-export const gridCoordinatesFromCorners = (
-    distanceMapA: Map<Node, number>,
-    distanceMapB: Map<Node, number>,
+export const gridCoordinatesFromCorners = <T>(
+    distanceMapA: Map<T, number>,
+    distanceMapB: Map<T, number>,
     graphSquareSize: number,
 ) => {
     const nodes = Array.from(distanceMapA.keys());
-    const relativeCoordinates = new Map<Node, { x: number; y: number }>();
+    const relativeCoordinates = new Map<T, { x: number; y: number }>();
     const edgeLength = graphSquareSize - 1;
     // column = (A - B + graphSquareSize - 1) / 2
     // row = (A + B - graphSquareSize - 1) / 2
