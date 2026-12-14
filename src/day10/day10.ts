@@ -60,20 +60,59 @@ export const toKeyString = (position: Position[]) => {
     return position.map(([row, col]) => `${row},${col}`).join("|");
 };
 
-export const createVisit = (shelters: Position[], toKey = toKeyString) => {
-    const shelterKeys = new Set(shelters.map((shelter) => toKey([shelter])));
+export const createToKey = (grid: Grid<string>, regionMaps: Map<number, number>[]) => {
+    const multipliers = regionMaps.reduce(
+        (acc, map) => {
+            const prev = acc.at(-1) ?? 1;
+            acc.push(prev * map.size);
+            return acc;
+        },
+        [1],
+    );
 
     return (positions: Position[]) => {
-        return positions.every((position) => {
-            const key = toKey([position]);
-            return shelterKeys.has(key);
-        });
+        return positions.reduce((acc, [row, col], index) => {
+            const regionMap = regionMaps[index];
+            const gridIndex = row * grid[0].length + col;
+            const regionIndex = regionMap.get(gridIndex);
+            if (regionIndex === undefined) {
+                throw new Error(`Region index not found for grid index ${gridIndex}`);
+            }
+            acc += regionIndex * multipliers[index];
+            if (acc > Number.MAX_SAFE_INTEGER) {
+                throw new Error(`Accumulator exceeded safe integer limit`);
+            }
+            return acc;
+        }, 0);
     };
 };
 
-export const moveRobotsToShelters = (grid: Grid<string>, robots: Position[], toKey = toKeyString): number => {
-    const shelters = findShelters(grid);
-    const visit = createVisit(shelters);
+export const createVisit = (shelters: Position[], toKey: (positions: Position[]) => string | number = toKeyString) => {
+    const goalKey = toKey(shelters);
+
+    return (positions: Position[]) => toKey(positions) === goalKey;
+};
+
+export const createRegionMappingVisitor = (grid: Grid<string>) => {
+    const regionMap = new Map<number, number>();
+    let nextRegionIndex = 0;
+    return {
+        visit: ([[row, col]]: Position[]) => {
+            const gridIndex = row * grid[0].length + col;
+            regionMap.set(gridIndex, nextRegionIndex++);
+            return false;
+        },
+        regionMap,
+    };
+};
+
+export const moveRobotsToShelters = (
+    grid: Grid<string>,
+    robots: Position[],
+    shelters: Position[],
+    toKey: (positions: Position[]) => string | number = toKeyString,
+): number => {
+    const visit = createVisit(shelters, toKey);
     const getNeighbours = createGetNeighbours(grid);
 
     const { found, distance } = bfs(robots, getNeighbours, visit, toKey);
@@ -82,4 +121,12 @@ export const moveRobotsToShelters = (grid: Grid<string>, robots: Position[], toK
     }
 
     return distance;
+};
+
+export const mapRobotRegions = (grid: Grid<string>, robots: Position[]) => {
+    return robots.map(([row, col]) => {
+        const { visit, regionMap } = createRegionMappingVisitor(grid);
+        bfs([[row, col]], createGetNeighbours(grid), visit, toKeyString);
+        return regionMap;
+    });
 };

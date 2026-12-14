@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
     createGetNeighbours,
+    createToKey,
     createVisit,
     findRobots,
     findShelters,
+    mapRobotRegions,
     moveRobotsToShelters,
     parseGrids,
     toKeyString,
@@ -116,21 +118,101 @@ describe("Day 10", () => {
     it("should move robots to shelters for grid 0", () => {
         const grid = grids[0];
         const robots = findRobots(grid);
-        const steps = robots.map((robot) => moveRobotsToShelters(grid, [robot]));
+        const shelters = findShelters(grid);
+        const steps = robots.map((robot, i) => moveRobotsToShelters(grid, [robot], [shelters[i]]));
         expect(steps).toEqual([8, 8, 12]);
     });
 
     it("should move robots to shelters for grid 1", () => {
         const grid = grids[1];
         const robots = findRobots(grid);
-        const steps = robots.map((robot) => moveRobotsToShelters(grid, [robot]));
+        const shelters = findShelters(grid);
+        const steps = robots.map((robot, i) => moveRobotsToShelters(grid, [robot], [shelters[i]]));
         expect(steps).toEqual([8, 8, 8, 12]);
     });
 
     it("should move robots to shelters for grid 2", () => {
         const grid = grids[2];
         const robots = findRobots(grid);
-        const steps = robots.map((robot) => moveRobotsToShelters(grid, [robot]));
+        const shelters = findShelters(grid);
+        const steps = robots.map((robot, i) => moveRobotsToShelters(grid, [robot], [shelters[i]]));
         expect(steps).toEqual([12, 24, 12]);
+    });
+
+    it("should move all robots to shelters at the same time", () => {
+        const robots = findRobots(grids[0]);
+        const shelters = findShelters(grids[0]);
+        const steps = moveRobotsToShelters(grids[0], robots, shelters);
+        expect(steps).toEqual(21);
+    });
+
+    it("should map robot regions for grid 0", () => {
+        const grid = grids[0];
+        const robots = findRobots(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        expect(regionMap).toHaveLength(robots.length);
+        const regionSizes = regionMap.map((region) => region.size);
+        expect(regionSizes).toEqual([17, 17, 17]);
+    });
+
+    it("should map robot regions for grid 1", () => {
+        const grid = grids[1];
+        const robots = findRobots(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        expect(regionMap).toHaveLength(robots.length);
+        const regionSizes = regionMap.map((region) => region.size);
+        expect(regionSizes).toEqual([17, 17, 17, 17]);
+    });
+
+    it("should map robot regions for grid 2", () => {
+        const grid = grids[2];
+        const robots = findRobots(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        expect(regionMap).toHaveLength(robots.length);
+        const regionSizes = regionMap.map((region) => region.size);
+        expect(regionSizes).toEqual([31, 31, 31]);
+    });
+
+    it("should run with region mapping key", () => {
+        const grid = grids[0];
+        const robots = findRobots(grid);
+        const shelters = findShelters(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        const toKey = createToKey(grid, regionMap);
+        const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
+        expect(distance).toBe(21);
+    });
+
+    it("should run with region mapping key for grid 1", () => {
+        const grid = grids[1];
+        const robots = findRobots(grid);
+        const shelters = findShelters(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        const toKey = createToKey(grid, regionMap);
+        const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
+        expect(distance).toBe(16);
+    });
+
+    it("should run with region mapping key for grid 2", () => {
+        const grid = grids[2];
+        const robots = findRobots(grid);
+        const shelters = findShelters(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        const toKey = createToKey(grid, regionMap);
+        const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
+        expect(distance).toBe(34);
+    });
+
+    // createToKey
+    it("should create a key for robot positions using region mapping", () => {
+        const grid = grids[0];
+        const robots = findRobots(grid);
+        const shelters = findShelters(grid);
+        const regionMap = mapRobotRegions(grid, robots);
+        const toKey = createToKey(grid, regionMap);
+        const robotKey = toKey(robots);
+        const shelterKey = toKey(shelters);
+        expect(robotKey).toBe(0);
+        expect(shelterKey).toBe(4893);
     });
 });

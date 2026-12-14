@@ -34,7 +34,7 @@ export const bfs = <T, K>(
     toKey: (node: T) => K,
     { trackParents = false }: { trackParents?: boolean } = {},
 ) => {
-    const queue: [T, number][] = [];
+    let queue: [T, number][] = [];
     const parents = new Map<K, T | null>();
     const seen = new Set<K>();
 
@@ -47,6 +47,11 @@ export const bfs = <T, K>(
 
     let head = 0;
     while (head < queue.length) {
+        if (head % 1e6 === 0) {
+            console.log(`Processing node ${head} of ${queue.length}...`);
+            queue = queue.slice(head);
+            head = 0;
+        }
         const [node, distance] = queue[head++];
         const goalReached = visit(node);
 
@@ -64,6 +69,9 @@ export const bfs = <T, K>(
                 }
                 queue.push([neighbour, distance + 1]);
                 seen.add(neighbourKey);
+                if (seen.size % 1e6 === 0) {
+                    console.log(`Visited ${seen.size} nodes so far...`);
+                }
             }
         }
     }
