@@ -78,6 +78,77 @@ export const bfs = <T, K>(
     return { found: null, parents, distance: -1 };
 };
 
+/**
+ * Performs an A* search on a graph starting from the given node.
+ *
+ * @param start The starting node
+ * @param getNeighbours A function that returns the neighbours of a given node
+ * @param visit A callback function to execute for each visited node, returning true if the goal is reached
+ * @param toKey A function that returns a unique key for a given node
+ * @returns An object containing the found node (or null if not found) and the parents map of each visited node
+ */
+export const aStar = <T, K>(
+    start: T,
+    getNeighbours: (node: T) => Iterable<T>,
+    visit: (node: T, distance: number) => boolean,
+    toKey: (node: T) => K,
+    estimate: (node: T) => number,
+    { trackParents = false }: { trackParents?: boolean } = {},
+) => {
+    const prioritisedQueue: [T, number, T | null][][] = [];
+    const parents = new Map<K, T | null>();
+    const seen = new Set<K>();
+
+    const startKey = toKey(start);
+    if (trackParents) {
+        parents.set(startKey, null);
+    }
+    const startEstimate = estimate(start);
+    prioritisedQueue[startEstimate] = [[start, 0, null]];
+
+    let priority = startEstimate;
+    while (priority < prioritisedQueue.length) {
+        while (true) {
+            const current = prioritisedQueue[priority]?.pop();
+            if (!current) break;
+
+            const [node, distance, parent] = current;
+            const nodeKey = toKey(node);
+            if (seen.has(nodeKey)) continue;
+
+            seen.add(nodeKey);
+            if (seen.size % 1e6 === 0) {
+                console.log(`Visited ${seen.size} nodes so far...`);
+            }
+
+            if (trackParents) {
+                parents.set(nodeKey, parent);
+            }
+
+            const goalReached = visit(node, distance);
+
+            if (goalReached) {
+                return { found: node, parents, distance };
+            }
+
+            const neighbours = getNeighbours(node);
+
+            for (const neighbour of neighbours) {
+                const neighbourKey = toKey(neighbour);
+                if (!seen.has(neighbourKey)) {
+                    const neighbourEstimate = estimate(neighbour);
+                    const neighbourPriority = distance + 1 + neighbourEstimate;
+
+                    prioritisedQueue[neighbourPriority] ??= [];
+                    prioritisedQueue[neighbourPriority].push([neighbour, distance + 1, node]);
+                }
+            }
+        }
+        priority++;
+    }
+    return { found: null, parents, distance: -1 };
+};
+
 export const pathTo = <T, K>(parents: Map<K, T | null>, node: T, getKey: (node: T) => K): T[] => {
     let current: T | null = node;
     const path: T[] = [];

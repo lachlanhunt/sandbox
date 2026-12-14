@@ -1,4 +1,4 @@
-import { bfs } from "../utils/graph.ts";
+import { aStar } from "../utils/graph.ts";
 import { isOutOfBounds, type Grid, type Position } from "../utils/grid.ts";
 import { findOccurrencesInGrid } from "../utils/parsing.ts";
 
@@ -60,7 +60,7 @@ export const toKeyString = (position: Position[]) => {
     return position.map(([row, col]) => `${row},${col}`).join("|");
 };
 
-export const createToKey = (grid: Grid<string>, regionMaps: Map<number, number>[]) => {
+export const createToKey = (grid: Grid<string>, regionMaps: Map<number, [number, number]>[]) => {
     const multipliers = regionMaps.reduce(
         (acc, map) => {
             const prev = acc.at(-1) ?? 1;
@@ -74,7 +74,7 @@ export const createToKey = (grid: Grid<string>, regionMaps: Map<number, number>[
         return positions.reduce((acc, [row, col], index) => {
             const regionMap = regionMaps[index];
             const gridIndex = row * grid[0].length + col;
-            const regionIndex = regionMap.get(gridIndex);
+            const [regionIndex] = regionMap.get(gridIndex) ?? [];
             if (regionIndex === undefined) {
                 throw new Error(`Region index not found for grid index ${gridIndex}`);
             }
@@ -94,15 +94,30 @@ export const createVisit = (shelters: Position[], toKey: (positions: Position[])
 };
 
 export const createRegionMappingVisitor = (grid: Grid<string>) => {
-    const regionMap = new Map<number, number>();
+    const regionMap = new Map<number, [number, number]>();
     let nextRegionIndex = 0;
     return {
-        visit: ([[row, col]]: Position[]) => {
+        visit: ([[row, col]]: Position[], distance: number) => {
             const gridIndex = row * grid[0].length + col;
-            regionMap.set(gridIndex, nextRegionIndex++);
+            regionMap.set(gridIndex, [nextRegionIndex++, distance]);
             return false;
         },
         regionMap,
+    };
+};
+
+export const createEstimate = (grid: Grid<string>, regionMaps: Map<number, [number, number]>[]) => {
+    const regionMap = new Map(regionMaps.flatMap((map) => map.entries().toArray()));
+    return (positions: Position[]) => {
+        const distances = positions.map(([row, col]) => {
+            const gridIndex = row * grid[0].length + col;
+            const [, distance] = regionMap.get(gridIndex) ?? [];
+            if (distance === undefined) {
+                throw new Error(`Distance not found for grid index ${gridIndex}`);
+            }
+            return distance;
+        });
+        return Math.max(...distances);
     };
 };
 
@@ -111,11 +126,12 @@ export const moveRobotsToShelters = (
     robots: Position[],
     shelters: Position[],
     toKey: (positions: Position[]) => string | number = toKeyString,
+    estimate: (positions: Position[]) => number = () => 0,
 ): number => {
     const visit = createVisit(shelters, toKey);
     const getNeighbours = createGetNeighbours(grid);
 
-    const { found, distance } = bfs(robots, getNeighbours, visit, toKey);
+    const { found, distance } = aStar(robots, getNeighbours, visit, toKey, estimate);
     if (!found) {
         return -1;
     }
@@ -123,10 +139,10 @@ export const moveRobotsToShelters = (
     return distance;
 };
 
-export const mapRobotRegions = (grid: Grid<string>, robots: Position[]) => {
-    return robots.map(([row, col]) => {
+export const mapRegions = (grid: Grid<string>, startingPoints: Position[]) => {
+    return startingPoints.map(([row, col]) => {
         const { visit, regionMap } = createRegionMappingVisitor(grid);
-        bfs([[row, col]], createGetNeighbours(grid), visit, toKeyString);
+        aStar([[row, col]], createGetNeighbours(grid), visit, toKeyString, () => 0);
         return regionMap;
     });
 };

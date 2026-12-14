@@ -5,7 +5,7 @@ import {
     createVisit,
     findRobots,
     findShelters,
-    mapRobotRegions,
+    mapRegions,
     moveRobotsToShelters,
     parseGrids,
     toKeyString,
@@ -149,7 +149,7 @@ describe("Day 10", () => {
     it("should map robot regions for grid 0", () => {
         const grid = grids[0];
         const robots = findRobots(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         expect(regionMap).toHaveLength(robots.length);
         const regionSizes = regionMap.map((region) => region.size);
         expect(regionSizes).toEqual([17, 17, 17]);
@@ -158,7 +158,7 @@ describe("Day 10", () => {
     it("should map robot regions for grid 1", () => {
         const grid = grids[1];
         const robots = findRobots(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         expect(regionMap).toHaveLength(robots.length);
         const regionSizes = regionMap.map((region) => region.size);
         expect(regionSizes).toEqual([17, 17, 17, 17]);
@@ -167,7 +167,7 @@ describe("Day 10", () => {
     it("should map robot regions for grid 2", () => {
         const grid = grids[2];
         const robots = findRobots(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         expect(regionMap).toHaveLength(robots.length);
         const regionSizes = regionMap.map((region) => region.size);
         expect(regionSizes).toEqual([31, 31, 31]);
@@ -177,7 +177,7 @@ describe("Day 10", () => {
         const grid = grids[0];
         const robots = findRobots(grid);
         const shelters = findShelters(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         const toKey = createToKey(grid, regionMap);
         const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
         expect(distance).toBe(21);
@@ -187,7 +187,7 @@ describe("Day 10", () => {
         const grid = grids[1];
         const robots = findRobots(grid);
         const shelters = findShelters(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         const toKey = createToKey(grid, regionMap);
         const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
         expect(distance).toBe(16);
@@ -197,7 +197,7 @@ describe("Day 10", () => {
         const grid = grids[2];
         const robots = findRobots(grid);
         const shelters = findShelters(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         const toKey = createToKey(grid, regionMap);
         const distance = moveRobotsToShelters(grid, robots, shelters, toKey);
         expect(distance).toBe(34);
@@ -208,7 +208,7 @@ describe("Day 10", () => {
         const grid = grids[0];
         const robots = findRobots(grid);
         const shelters = findShelters(grid);
-        const regionMap = mapRobotRegions(grid, robots);
+        const regionMap = mapRegions(grid, robots);
         const toKey = createToKey(grid, regionMap);
         const robotKey = toKey(robots);
         const shelterKey = toKey(shelters);

@@ -1,6 +1,14 @@
 import { readLines } from "../index.ts";
 import { product, sum } from "../utils/maths.ts";
-import { createToKey, findRobots, findShelters, mapRobotRegions, moveRobotsToShelters, parseGrids } from "./day10.ts";
+import {
+    createEstimate,
+    createToKey,
+    findRobots,
+    findShelters,
+    mapRegions,
+    moveRobotsToShelters,
+    parseGrids,
+} from "./day10.ts";
 
 const lines = await readLines();
 
@@ -19,6 +27,19 @@ console.log("Part 1, sums:", sumsPart1);
 console.log("Part 1, product of sums:", resultPart1);
 
 // Part 2
+
+const stepsPart2 = grids.map((grid, index) => {
+    const robots = findRobots(grid);
+    const shelters = findShelters(grid);
+    const regionMap = mapRegions(grid, shelters);
+    const estimate = createEstimate(grid, regionMap);
+    const toKey = createToKey(grid, regionMap);
+    const steps = moveRobotsToShelters(grid, robots, shelters, toKey, estimate);
+    console.log(`Grid ${index} steps:`, steps);
+    return steps;
+});
+const resultPart2 = product(stepsPart2);
+console.log("Part 2, product of steps:", resultPart2);
 
 // const robots0 = findRobots(grids[0]);
 // const shelters0 = findShelters(grids[0]);
@@ -48,12 +69,13 @@ console.log("Part 1, product of sums:", resultPart1);
 // const steps2 = moveRobotsToShelters(grids[2], robots2, shelters2, toKey2);
 // console.log("Grid 2 steps:", steps2);
 
-const robots1 = findRobots(grids[1]);
-const shelters1 = findShelters(grids[1]);
-const regionMap1 = mapRobotRegions(grids[1], robots1);
-const toKey1 = createToKey(grids[1], regionMap1);
-const steps1 = moveRobotsToShelters(grids[1], robots1, shelters1, toKey1);
-console.log("Grid 1 steps:", steps1);
+// const robots1 = findRobots(grids[1]);
+// const shelters1 = findShelters(grids[1]);
+// const regionMap1 = mapRegions(grids[1], shelters1);
+// const estimate1 = createEstimate(grids[1], regionMap1);
+// const toKey1 = createToKey(grids[1], regionMap1);
+// const steps1 = moveRobotsToShelters(grids[1], robots1, shelters1, toKey1, estimate1);
+// console.log("Grid 1 steps:", steps1);
 
 // const steps2 = grids.map((grid) => {
 //     const robots = findRobots(grid);
