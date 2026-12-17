@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { calculateLocationId, parseInput, parseLine } from "./day11.ts";
+import {
+    calculateLocationId,
+    countLocationIdsThatProduceSeed,
+    mergeContiguousRanges,
+    parseInput,
+    parseLine,
+} from "./day11.ts";
 
 const sample = `acc = acc + 48 if acc < 460
 acc = 1538 - acc
@@ -43,5 +49,30 @@ describe("Day 11", () => {
         const program = parseInput(sample);
         const result = calculateLocationId(program, 2026);
         expect(result).toBe(3545);
+    });
+
+    it("should count location IDs that produce the seed correctly", () => {
+        const program = parseInput(sample);
+        const result = countLocationIdsThatProduceSeed(program, 2026);
+        expect(result).toBe(40);
+    });
+
+    // merge overlapping ranges test
+    it("should merge overlapping ranges correctly", () => {
+        const ranges = [
+            [1, 5],
+            [3, 7],
+            [8, 10],
+            [9, 12],
+
+            [14, 17],
+            [16, 20],
+            [18, 19],
+        ] as [number, number][];
+        const merged = mergeContiguousRanges(ranges);
+        expect(merged).toEqual([
+            [1, 12],
+            [14, 20],
+        ]);
     });
 });
