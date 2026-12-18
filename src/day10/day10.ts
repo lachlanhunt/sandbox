@@ -1,6 +1,9 @@
 import { aStar } from "../utils/graph.ts";
-import { isOutOfBounds, type Grid, type Position } from "../utils/grid.ts";
+import { type Grid, type Position } from "../utils/grid.ts";
+import { createGetNeighbours, toKeyString } from "../utils/grid-search.ts";
 import { findOccurrencesInGrid } from "../utils/parsing.ts";
+
+export { createGetNeighbours, createRegionMappingVisitor, mapRegions, toKeyString } from "../utils/grid-search.ts";
 
 export const parseGrids = (lines: string[]) => {
     const grids: Grid<string>[] = [];
@@ -30,34 +33,6 @@ export const findRobots = (grid: Grid<string>) => {
 export const findShelters = (grid: Grid<string>) => {
     const occurrences = findOccurrencesInGrid(grid, (value) => value === "S");
     return occurrences.map(({ row, col }) => [row, col] as Position);
-};
-
-export const createGetNeighbours = (grid: Grid<string>) => {
-    const deltas = [
-        [-1, 0], // Up
-        [0, 1], // Right
-        [1, 0], // Down
-        [0, -1], // Left
-    ];
-
-    return (positions: Position[]) => {
-        const neighbours: Position[][] = deltas.map(([dRow, dCol]) => {
-            return positions.map(([row, col]) => {
-                const newRow = row + dRow;
-                const newCol = col + dCol;
-
-                if (!isOutOfBounds(grid, [newRow, newCol]) && grid[newRow][newCol] !== "#") {
-                    return [newRow, newCol];
-                }
-                return [row, col];
-            });
-        });
-        return neighbours;
-    };
-};
-
-export const toKeyString = (position: Position[]) => {
-    return position.map(([row, col]) => `${row},${col}`).join("|");
 };
 
 export const createToKey = (grid: Grid<string>, regionMaps: Map<number, [number, number]>[]) => {
@@ -93,19 +68,6 @@ export const createVisit = (shelters: Position[], toKey: (positions: Position[])
     return (positions: Position[]) => toKey(positions) === goalKey;
 };
 
-export const createRegionMappingVisitor = (grid: Grid<string>) => {
-    const regionMap = new Map<number, [number, number]>();
-    let nextRegionIndex = 0;
-    return {
-        visit: ([[row, col]]: Position[], distance: number) => {
-            const gridIndex = row * grid[0].length + col;
-            regionMap.set(gridIndex, [nextRegionIndex++, distance]);
-            return false;
-        },
-        regionMap,
-    };
-};
-
 export const createEstimate = (grid: Grid<string>, regionMaps: Map<number, [number, number]>[]) => {
     const regionMap = new Map(regionMaps.flatMap((map) => map.entries().toArray()));
     return (positions: Position[]) => {
@@ -137,12 +99,4 @@ export const moveRobotsToShelters = (
     }
 
     return distance;
-};
-
-export const mapRegions = (grid: Grid<string>, startingPoints: Position[]) => {
-    return startingPoints.map(([row, col]) => {
-        const { visit, regionMap } = createRegionMappingVisitor(grid);
-        aStar([[row, col]], createGetNeighbours(grid), visit, toKeyString, () => 0);
-        return regionMap;
-    });
 };

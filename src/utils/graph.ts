@@ -19,66 +19,6 @@ export const createGraph = (connections: Connection[]) => {
 };
 
 /**
- * Performs a breadth-first search on a graph starting from the given node.
- *
- * @param start The starting node
- * @param getNeighbours A function that returns the neighbours of a given node
- * @param visit A callback function to execute for each visited node, returning true if the goal is reached
- * @param toKey A function that returns a unique key for a given node
- * @returns An object containing the found node (or null if not found) and the parents map of each visited node
- */
-export const bfs = <T, K>(
-    start: T,
-    getNeighbours: (node: T) => Iterable<T>,
-    visit: (node: T) => boolean,
-    toKey: (node: T) => K,
-    { trackParents = false }: { trackParents?: boolean } = {},
-) => {
-    let queue: [T, number][] = [];
-    const parents = new Map<K, T | null>();
-    const seen = new Set<K>();
-
-    const startKey = toKey(start);
-    if (trackParents) {
-        parents.set(startKey, null);
-    }
-    queue.push([start, 0]);
-    seen.add(startKey);
-
-    let head = 0;
-    while (head < queue.length) {
-        if (head % 1e6 === 0) {
-            console.log(`Processing node ${head} of ${queue.length}...`);
-            queue = queue.slice(head);
-            head = 0;
-        }
-        const [node, distance] = queue[head++];
-        const goalReached = visit(node);
-
-        if (goalReached) {
-            return { found: node, parents, distance };
-        }
-
-        const neighbours = getNeighbours(node);
-
-        for (const neighbour of neighbours) {
-            const neighbourKey = toKey(neighbour);
-            if (!seen.has(neighbourKey)) {
-                if (trackParents) {
-                    parents.set(neighbourKey, node);
-                }
-                queue.push([neighbour, distance + 1]);
-                seen.add(neighbourKey);
-                if (seen.size % 1e6 === 0) {
-                    console.log(`Visited ${seen.size} nodes so far...`);
-                }
-            }
-        }
-    }
-    return { found: null, parents, distance: -1 };
-};
-
-/**
  * Performs an A* search on a graph starting from the given node.
  *
  * @param start The starting node
@@ -148,6 +88,24 @@ export const aStar = <T, K>(
     }
     return { found: null, parents, distance: -1 };
 };
+
+/**
+ * Performs a breadth-first search on a graph starting from the given node.
+ * An A* search with an estimate of 0 explores in exactly breadth-first order.
+ *
+ * @param start The starting node
+ * @param getNeighbours A function that returns the neighbours of a given node
+ * @param visit A callback function to execute for each visited node, returning true if the goal is reached
+ * @param toKey A function that returns a unique key for a given node
+ * @returns An object containing the found node (or null if not found) and the parents map of each visited node
+ */
+export const bfs = <T, K>(
+    start: T,
+    getNeighbours: (node: T) => Iterable<T>,
+    visit: (node: T, distance: number) => boolean,
+    toKey: (node: T) => K,
+    options: { trackParents?: boolean } = {},
+) => aStar(start, getNeighbours, visit, toKey, () => 0, options);
 
 export const pathTo = <T, K>(parents: Map<K, T | null>, node: T, getKey: (node: T) => K): T[] => {
     let current: T | null = node;

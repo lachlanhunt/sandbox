@@ -44,6 +44,25 @@ export const processRules = (input: string[]) => {
     return new Map(result);
 };
 
+// Parses the input lines into chunks separated by empty lines
+export const parseChunks = function* (lines: string[]) {
+    let currentChunk: string[] = [];
+
+    for (const line of lines) {
+        if (line.trim() === "") {
+            if (currentChunk.length > 0) {
+                yield currentChunk;
+                currentChunk = [];
+            }
+        } else {
+            currentChunk.push(line);
+        }
+    }
+    if (currentChunk.length > 0) {
+        yield currentChunk;
+    }
+};
+
 export const findOccurrencesInLine = <T>(line: GridLine<T>, matcher: (value: T) => boolean) => {
     const results = [];
     for (let i = 0; i < line.length; i++) {
