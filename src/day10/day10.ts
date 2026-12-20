@@ -1,9 +1,14 @@
 import { aStar } from "../utils/graph.ts";
 import { type Grid, type Position } from "../utils/grid.ts";
-import { createGetNeighbours, toKeyString } from "../utils/grid-search.ts";
+import { createGetLockstepNeighbours as createGetNeighbours, toKeyString } from "../utils/grid-search.ts";
 import { findOccurrencesInGrid } from "../utils/parsing.ts";
 
-export { createGetNeighbours, createRegionMappingVisitor, mapRegions, toKeyString } from "../utils/grid-search.ts";
+export {
+    createGetLockstepNeighbours as createGetNeighbours,
+    createRegionMappingVisitor,
+    mapRegions,
+    toKeyString,
+} from "../utils/grid-search.ts";
 
 export const parseGrids = (lines: string[]) => {
     const grids: Grid<string>[] = [];
