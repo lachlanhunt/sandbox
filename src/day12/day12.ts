@@ -266,16 +266,17 @@ export const connectRooms = (room1: Room, room2: Room, align: "horizontal" | "ve
     const map = mergeRoomMaps(room1.map, translatedRoom2Map, align);
 
     const [seam1, seam2] = align === "horizontal" ? ["r", "l"] : ["b", "t"];
-    const seamEdgeDoors = align === "horizontal" ? verticalEdgeDoors : horizontalEdgeDoors;
 
-    for (let i = 0; i < seamEdgeDoors; i++) {
-        const door1 = `${seam1}0${i}` as DoorLabel;
-        const door2 = `${seam2}0${i}` as DoorLabel;
+    for (const [door1, connections1] of map.entries()) {
+        if (!(door1.length >= 3 && door1[1] === "0")) {
+            continue;
+        }
+        const edge = door1[0];
+        const door2 = `${edge === seam1 ? seam2 : seam1}0${door1.slice(2)}` as DoorLabel;
 
-        const connections1 = map.get(door1);
         const connections2 = map.get(door2);
 
-        if (connections1 && connections2) {
+        if (connections2) {
             joinDoors(map, connections1, connections2);
         }
 
@@ -330,4 +331,42 @@ export const buildRecursiveRoom = (rooms: Rooms, name: RoomLabel, targetLayer: n
     room.layers[targetLayer] = rest.reduce((acc, row) => {
         return connectRooms(acc, row, "vertical");
     }, first);
+};
+
+export const buildLayers = (rooms: Rooms, depth: number) => {
+    for (let targetLayer = 1; targetLayer <= depth; targetLayer++) {
+        for (const name of rooms.keys()) {
+            buildRecursiveRoom(rooms, name, targetLayer);
+        }
+    }
+    return rooms;
+};
+
+export const shortestConnectionToEdge = (connections: DoorConnections, targetEdge: "t" | "b" | "l" | "r") => {
+    let shortest = Infinity;
+    for (const [doorLabel, distance] of connections.entries()) {
+        if (doorLabel.startsWith(targetEdge)) {
+            if (distance < shortest) {
+                shortest = distance;
+            }
+        }
+    }
+    return shortest;
+};
+
+export const shortestStepsFromEdgeToEdge = (
+    map: RoomMap,
+    startEdge: "t" | "b" | "l" | "r",
+    endEdge: "t" | "b" | "l" | "r",
+) => {
+    let shortest = Infinity;
+    for (const [doorLabel, connections] of map.entries()) {
+        if (doorLabel.startsWith(startEdge)) {
+            const distance = shortestConnectionToEdge(connections, endEdge);
+            if (distance < shortest) {
+                shortest = distance;
+            }
+        }
+    }
+    return shortest - 1;
 };

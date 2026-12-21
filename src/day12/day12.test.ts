@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Position } from "../utils/grid.ts";
 import { mapRegions } from "../utils/grid-search.ts";
+import type { Position } from "../utils/grid.ts";
 import {
+    buildLayers,
     buildRecursiveRoom,
     connectRooms,
     constructRecursiveRoomRow,
@@ -17,6 +18,8 @@ import {
     type RoomMap,
     type Rooms,
     shiftDoorLabel,
+    shortestConnectionToEdge,
+    shortestStepsFromEdgeToEdge,
     tracePaths,
     translateDoorLabel,
     translateRoomDoors,
@@ -707,5 +710,66 @@ describe("buildRecursiveRoom", () => {
         const rooms = parseRooms(sample);
 
         expect(() => buildRecursiveRoom(rooms, "T", 2)).toThrow(/not found for room/);
+    });
+});
+
+describe("buildLayers", () => {
+    it("should build every room up to the given depth", () => {
+        const rooms = buildLayers(parseRooms(sample), 3);
+
+        for (const room of rooms.values()) {
+            expect(room.layers.map(({ horizontalEdgeDoors }) => horizontalEdgeDoors)).toEqual([1, 5, 25, 125]);
+        }
+    });
+});
+
+describe("shortestConnectionToEdge", () => {
+    const connections = new Map<DoorLabel, number>([
+        ["t0", 5],
+        ["r1", 3],
+        ["r0", 7],
+    ]);
+
+    it("should find the shortest connection to a door on the given edge", () => {
+        expect(shortestConnectionToEdge(connections, "r")).toBe(3);
+        expect(shortestConnectionToEdge(connections, "t")).toBe(5);
+    });
+
+    it("should return Infinity when there are no connections to the given edge", () => {
+        expect(shortestConnectionToEdge(connections, "b")).toBe(Infinity);
+    });
+});
+
+describe("shortestStepsFromEdgeToEdge", () => {
+    it("should find the fewest steps from any door on one edge to any door on the other", () => {
+        const map = roomMap({
+            l0: { r0: 10, r1: 8 },
+            l1: { r0: 6, t0: 2 },
+            t0: { l1: 2 },
+            r0: { l0: 10, l1: 6 },
+            r1: { l0: 8 },
+        });
+
+        // 6 cells from l1 to r0 is 5 steps.
+        expect(shortestStepsFromEdgeToEdge(map, "l", "r")).toBe(5);
+        expect(shortestStepsFromEdgeToEdge(map, "t", "l")).toBe(1);
+    });
+
+    it("should return Infinity when the edges aren't connected", () => {
+        const room9 = buildLayers(parseRooms(sample), 1).get("9")!;
+
+        expect(shortestStepsFromEdgeToEdge(room9.layers[1].map, "l", "r")).toBe(Infinity);
+    });
+
+    it("should find the sample's 40 steps with no recursive expansions", () => {
+        const roomT = buildLayers(parseRooms(sample), 1).get("T")!;
+
+        expect(shortestStepsFromEdgeToEdge(roomT.layers[1].map, "l", "r")).toBe(40);
+    });
+
+    it("should find the sample's 19472200 steps after eight recursive expansions", () => {
+        const roomT = buildLayers(parseRooms(sample), 9).get("T")!;
+
+        expect(shortestStepsFromEdgeToEdge(roomT.layers[9].map, "l", "r")).toBe(19472200);
     });
 });
