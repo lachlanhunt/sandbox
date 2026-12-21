@@ -1,6 +1,24 @@
 import { mapRegions } from "../utils/grid-search.ts";
-import type { Grid, Position } from "../utils/grid.ts";
+import type { Grid, GridLine, Position } from "../utils/grid.ts";
 import { parseChunks } from "../utils/parsing.ts";
+
+export type DoorLabel = `t${number}` | `r${number}` | `b${number}` | `l${number}`;
+export type DoorConnections = Map<DoorLabel, number>;
+export type RoomMap = Map<DoorLabel, DoorConnections>;
+export type RoomLabel = string;
+export type Room = {
+    map: RoomMap;
+    horizontalEdgeDoors: number; // Doors are counted whether or not they are connected
+    verticalEdgeDoors: number;
+};
+
+export type RoomDefinition = {
+    recursive: Grid<string>;
+    mundane: Grid<string>;
+    layers: Room[]; // The index is the recursion depth
+};
+
+export type Rooms = Map<RoomLabel, RoomDefinition>;
 
 export const parseRoomName = (line: string) => {
     const roomName = /Room "(.+?)"/.exec(line)?.[1] ?? "";
@@ -8,8 +26,8 @@ export const parseRoomName = (line: string) => {
     return roomName;
 };
 
-export const parseRooms = (lines: string[]) => {
-    const rooms = new Map<string, { recursive: Grid<string>; mundane: Grid<string> }>();
+export const parseRooms = (lines: string[]): Map<RoomLabel, RoomDefinition> => {
+    const rooms = new Map<string, { recursive: Grid<string>; mundane: Grid<string>; layers: Room[] }>();
 
     let roomName: string | null = null;
     const grids: Grid<string>[] = [];
@@ -21,7 +39,12 @@ export const parseRooms = (lines: string[]) => {
             grids.push(chunk);
 
             if (grids.length === 2) {
-                rooms.set(roomName, { recursive: grids[0], mundane: grids[1] });
+                const map: RoomMap = tracePaths(grids[1]);
+                rooms.set(roomName, {
+                    recursive: grids[0],
+                    mundane: grids[1],
+                    layers: [{ map, horizontalEdgeDoors: 1, verticalEdgeDoors: 1 }],
+                });
                 roomName = null;
                 grids.length = 0;
             }
@@ -45,16 +68,6 @@ export const findDoors = <T>(grid: Grid<T>) => {
         [Math.floor(numRows / 2), 0],
     ];
     return doors;
-};
-
-export type DoorLabel = `t${number}` | `r${number}` | `b${number}` | `l${number}`;
-export type DoorConnections = Map<DoorLabel, number>;
-export type RoomMap = Map<DoorLabel, DoorConnections>;
-export type RoomLabel = string;
-export type Room = {
-    map: RoomMap;
-    horizontalEdgeDoors: number; // Doors are counted whether or not they are connected
-    verticalEdgeDoors: number;
 };
 
 export const tracePaths = (grid: Grid<string>) => {
@@ -283,4 +296,38 @@ export const connectRooms = (room1: Room, room2: Room, align: "horizontal" | "ve
         horizontalEdgeDoors,
         verticalEdgeDoors,
     };
+};
+
+export const constructRecursiveRoomRow = (rooms: Rooms, roomLine: GridLine, targetLayer: number) => {
+    const [first, ...rest] = Array.from(roomLine).map((roomLabel) => {
+        const room = rooms.get(roomLabel);
+        if (!room) {
+            throw new Error(`Room with name ${roomLabel} not found`);
+        }
+        const layer = room.layers.at(targetLayer - 1);
+        if (!layer) {
+            throw new Error(`Layer ${targetLayer - 1} not found for room ${roomLabel}`);
+        }
+        return layer;
+    });
+
+    return rest.reduce((acc, cell) => {
+        return connectRooms(acc, cell, "horizontal");
+    }, first);
+};
+
+export const buildRecursiveRoom = (rooms: Rooms, name: RoomLabel, targetLayer: number) => {
+    const room = rooms.get(name);
+    if (!room) {
+        throw new Error(`Room with name ${name} not found`);
+    }
+
+    const { recursive } = room;
+    const [first, ...rest] = Array.from(recursive, (roomLine) =>
+        constructRecursiveRoomRow(rooms, roomLine, targetLayer),
+    );
+
+    room.layers[targetLayer] = rest.reduce((acc, row) => {
+        return connectRooms(acc, row, "vertical");
+    }, first);
 };

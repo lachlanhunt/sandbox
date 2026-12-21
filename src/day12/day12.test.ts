@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { Position } from "../utils/grid.ts";
+import { mapRegions } from "../utils/grid-search.ts";
 import {
+    buildRecursiveRoom,
     connectRooms,
+    constructRecursiveRoomRow,
     copyDoorsWithPaddedSeam,
     type DoorLabel,
     findDoors,
@@ -11,6 +15,7 @@ import {
     removeDeadEndDoor,
     type Room,
     type RoomMap,
+    type Rooms,
     shiftDoorLabel,
     tracePaths,
     translateDoorLabel,
@@ -83,10 +88,20 @@ describe("Day 12", () => {
         const rooms = parseRooms(sample);
         expect(rooms.size).toBe(4);
 
-        expect(rooms.get("T")).toEqual({ recursive: sample.slice(2, 7), mundane: sample.slice(8, 13) });
-        expect(rooms.get("t")).toEqual({ recursive: sample.slice(17, 22), mundane: sample.slice(23, 28) });
-        expect(rooms.get("9")).toEqual({ recursive: sample.slice(32, 37), mundane: sample.slice(38, 43) });
-        expect(rooms.get("2")).toEqual({ recursive: sample.slice(47, 52), mundane: sample.slice(53, 58) });
+        expect(rooms.get("T")).toMatchObject({ recursive: sample.slice(2, 7), mundane: sample.slice(8, 13) });
+        expect(rooms.get("t")).toMatchObject({ recursive: sample.slice(17, 22), mundane: sample.slice(23, 28) });
+        expect(rooms.get("9")).toMatchObject({ recursive: sample.slice(32, 37), mundane: sample.slice(38, 43) });
+        expect(rooms.get("2")).toMatchObject({ recursive: sample.slice(47, 52), mundane: sample.slice(53, 58) });
+    });
+
+    it("should start each room's layers with the traced paths of its mundane grid", () => {
+        const rooms = parseRooms(sample);
+
+        for (const room of rooms.values()) {
+            expect(room.layers).toEqual([
+                { map: tracePaths(room.mundane), horizontalEdgeDoors: 1, verticalEdgeDoors: 1 },
+            ]);
+        }
     });
 
     it("should throw an error for invalid room names", () => {
@@ -551,5 +566,146 @@ describe("connectRooms", () => {
     it("should throw when the edges being joined have different numbers of doors", () => {
         expect(() => connectRooms(room([], 1, 1), room([], 1, 2), "horizontal")).toThrow(/Vertical edges/);
         expect(() => connectRooms(room([], 1, 1), room([], 2, 1), "vertical")).toThrow(/Horizontal edges/);
+    });
+});
+
+describe("constructRecursiveRoomRow", () => {
+    it("should join two rooms, dropping the doors that lead into a dead end", () => {
+        const rooms = parseRooms(sample);
+
+        // Every door in room 9 is cut off, so only room T's doors away from the seam are left.
+        expect(constructRecursiveRoomRow(rooms, "T9", 1)).toEqual({
+            map: roomMap({
+                t0: { b0: 7, l0: 9 },
+                b0: { t0: 7, l0: 5 },
+                l0: { t0: 9, b0: 5 },
+            }),
+            horizontalEdgeDoors: 2,
+            verticalEdgeDoors: 1,
+        });
+    });
+
+    it("should keep joining each room onto the end of the row", () => {
+        const rooms = parseRooms(sample);
+
+        expect(constructRecursiveRoomRow(rooms, "T2T", 1)).toEqual({
+            map: roomMap({
+                t0: { b0: 7, l0: 9, t1: 10 },
+                b0: { t0: 7, l0: 5, t1: 10 },
+                l0: { t0: 9, b0: 5, t1: 12 },
+                t1: { t0: 10, b0: 10, l0: 12 },
+                b1: { t2: 14, r0: 12, b2: 10 },
+                t2: { r0: 5, b2: 7, b1: 14 },
+                r0: { t2: 5, b2: 5, b1: 12 },
+                b2: { t2: 7, r0: 5, b1: 10 },
+            }),
+            horizontalEdgeDoors: 3,
+            verticalEdgeDoors: 1,
+        });
+    });
+
+    it("should return a single room's previous layer unchanged", () => {
+        const rooms = parseRooms(sample);
+
+        expect(constructRecursiveRoomRow(rooms, "T", 1)).toEqual(rooms.get("T")?.layers[0]);
+    });
+
+    it("should throw for a room that doesn't exist", () => {
+        const rooms = parseRooms(sample);
+
+        expect(() => constructRecursiveRoomRow(rooms, "TX", 1)).toThrow(/Room with name X not found/);
+    });
+
+    it("should throw when the rooms haven't been built up to the previous layer", () => {
+        const rooms = parseRooms(sample);
+
+        expect(() => constructRecursiveRoomRow(rooms, "T2", 2)).toThrow(/not found for room T/);
+    });
+});
+
+// Brute-force check for layer 1: expands a room's recursive grid into the full grid of mundane cells,
+// then runs a search from each outer door across the whole grid.
+const traceExpandedRoom = (rooms: Rooms, name: string): RoomMap => {
+    const recursive = rooms.get(name)!.recursive;
+    const size = rooms.get(name)!.mundane.length;
+    const middle = Math.floor(size / 2);
+    const expandedSize = recursive.length * size;
+
+    const grid = Array.from(recursive).flatMap((roomLine) =>
+        Array.from({ length: size }, (_, row) =>
+            Array.from(roomLine, (roomLabel) => Array.from(rooms.get(roomLabel)!.mundane[row]).join("")).join(""),
+        ),
+    );
+
+    const doors: [DoorLabel, Position][] = Array.from({ length: recursive.length }, (_, i): [DoorLabel, Position][] => [
+        [`t${i}`, [0, i * size + middle]],
+        [`r${i}`, [i * size + middle, expandedSize - 1]],
+        [`b${i}`, [expandedSize - 1, i * size + middle]],
+        [`l${i}`, [i * size + middle, 0]],
+    ])
+        .flat()
+        .filter(([, [row, col]]) => grid[row][col] !== "#");
+
+    const regionMaps = mapRegions(
+        grid,
+        doors.map(([, position]) => position),
+    );
+
+    const expected: RoomMap = new Map();
+    doors.forEach(([from], i) => {
+        const connections = new Map<DoorLabel, number>();
+        doors.forEach(([to, [row, col]], j) => {
+            const reached = regionMaps[i].get(row * expandedSize + col);
+            if (i !== j && reached) connections.set(to, reached[1] + 1);
+        });
+        if (connections.size > 0) expected.set(from, connections);
+    });
+    return expected;
+};
+
+describe("buildRecursiveRoom", () => {
+    it("should build room T's first layer as the single path across the middle of the sample", () => {
+        const rooms = parseRooms(sample);
+        for (const name of rooms.keys()) {
+            buildRecursiveRoom(rooms, name, 1);
+        }
+
+        // 41 cells is the sample's 40 steps across the 25 by 25 grid.
+        expect(rooms.get("T")?.layers[1]).toEqual({
+            map: roomMap({ l2: { r2: 41 }, r2: { l2: 41 } }),
+            horizontalEdgeDoors: 5,
+            verticalEdgeDoors: 5,
+        });
+    });
+
+    it("should match a search across the fully expanded grid for every sample room", () => {
+        const rooms = parseRooms(sample);
+        for (const name of rooms.keys()) {
+            buildRecursiveRoom(rooms, name, 1);
+        }
+
+        for (const name of rooms.keys()) {
+            expect(rooms.get(name)?.layers[1].map, `room ${name}`).toEqual(traceExpandedRoom(rooms, name));
+        }
+    });
+
+    it("should leave the previous layer unchanged", () => {
+        const rooms = parseRooms(sample);
+        const before = structuredClone(rooms.get("T")?.layers[0]);
+        buildRecursiveRoom(rooms, "T", 1);
+
+        expect(rooms.get("T")?.layers[0]).toEqual(before);
+    });
+
+    it("should throw for a room that doesn't exist", () => {
+        const rooms = parseRooms(sample);
+
+        expect(() => buildRecursiveRoom(rooms, "X", 1)).toThrow(/Room with name X not found/);
+    });
+
+    it("should throw when the rooms haven't been built up to the previous layer", () => {
+        const rooms = parseRooms(sample);
+
+        expect(() => buildRecursiveRoom(rooms, "T", 2)).toThrow(/not found for room/);
     });
 });
